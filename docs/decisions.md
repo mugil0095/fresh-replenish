@@ -550,6 +550,16 @@ A full re-check (tests on a clean copy, re-runs of Phases 1, 2 and 5, the API, t
 - **What it means:** ordering by cost wins in every week, but the held-out week's 56% is near the top of the range. A fair one-line claim is "about half".
 - **Not re-run:** the top-up, shelf-life and agent results stay on the held-out week.
 
+## 2026-11-30: A store console
+
+- **Why:** the API had no front end of its own. The Streamlit dashboard explains the study, but a store manager needs a screen that orders and tops up.
+- **Stack:** React with Vite and TypeScript. No UI library: plain CSS with light and dark themes, so the bundle stays small (227 kB, 71 kB gzipped).
+- **Served by the API:** FastAPI serves the built app at `/` when `frontend/dist` exists, after its own routes, so no file can shadow an endpoint. A new `/stores` lists the stores with orders. One origin means no CORS setup.
+- **Docker:** a Node 24 stage builds the app and only the built files reach the final image.
+- **Tests:** Vitest with Testing Library: the page loads a store's orders, a new ratio asks the API again, a count returns a top-up, and only counted lines are sent. A late answer for an earlier store is dropped, and a new ratio hides a top-up worked out at the old one. CI has a frontend job, and the Compose job checks `/` and `/stores`.
+- **Checked by hand:** on the real orders the page lists 898 stores and 74 lines for store 0. A count of 0.5 for product 4 returned a target of 1.27 and a top-up of 0.77.
+- **Left out:** sign-in (the API has none), the agent (its LLM key has no credits), and product names (the data has only ids).
+
 ## Known issues
 
 - **Hugging Face downloads on this laptop:** the antivirus intercepts HTTPS, so Hugging Face requests fail certificate checks. The forecasting run therefore used `HF_HUB_OFFLINE=1`, with the pinned weights already in the local cache.

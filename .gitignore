@@ -6,3 +6,5 @@ __pycache__/
 mlruns/
 *.egg-info/
 .env
+frontend/node_modules/
+frontend/dist/
