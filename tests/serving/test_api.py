@@ -70,6 +70,29 @@ def test_counts_the_targets_cannot_answer_are_refused(client, change, message):
     assert response.status_code == 422 and message in response.text
 
 
+def test_stores_lists_every_store_with_orders(client):
+    assert client.get("/stores").json() == {"as_of": "2024-06-25", "store_ids": [1, 2]}
+
+
+def test_no_orders_means_no_store_list(tmp_path):
+    response = TestClient(create_app(tmp_path / "missing.parquet")).get("/stores")
+    assert response.status_code == 503
+
+
+def test_the_built_front_end_is_served_next_to_the_api(orders_path, tmp_path):
+    web = tmp_path / "dist"
+    web.mkdir()
+    (web / "index.html").write_text('<div id="root"></div>', encoding="utf-8")
+    client = TestClient(create_app(orders_path, web_dir=web))
+    assert 'id="root"' in client.get("/").text
+    assert client.get("/stores").json()["store_ids"] == [1, 2]  # routes still win
+
+
+def test_without_a_built_front_end_the_api_still_runs(orders_path, tmp_path):
+    client = TestClient(create_app(orders_path, web_dir=tmp_path / "no-dist"))
+    assert client.get("/").status_code == 404 and client.get("/health").status_code == 200
+
+
 def test_a_lower_ratio_tops_up_less(client):
     body = client.post("/topup", json=COUNT | {"ratio": 1}).json()
     assert [line["target"] for line in body["lines"]] == [2.5, 2.5]  # the median

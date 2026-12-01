@@ -13,13 +13,15 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from fresh_replenish.config import PROCESSED_DIR
+from fresh_replenish.config import PROCESSED_DIR, REPO_ROOT
 from fresh_replenish.decisions.newsvendor import HEADLINE, critical_ratio, order_at, top_up
 from fresh_replenish.metrics import DECILE_COLUMNS, REST_COLUMNS
 
 ORDERS = PROCESSED_DIR / "orders.parquet"
+WEB = REPO_ROOT / "frontend" / "dist"  # the built store console; absent until `npm run build`
 
 
 class Line(BaseModel):
@@ -72,7 +74,12 @@ class TopUp(BaseModel):
     lines: list[TopUpLine]
 
 
-def create_app(orders_path: Path = ORDERS) -> FastAPI:
+class Stores(BaseModel):
+    as_of: str
+    store_ids: list[int]
+
+
+def create_app(orders_path: Path = ORDERS, web_dir: Path = WEB) -> FastAPI:
     loaded = (None, {}, None)  # (file mtime, orders by store, as_of), replaced as one tuple
     app = FastAPI(title="fresh-replenish", summary="Cost-based daily orders for dark stores")
 
@@ -118,6 +125,13 @@ def create_app(orders_path: Path = ORDERS) -> FastAPI:
         if rows is None:
             raise HTTPException(404, f"no orders for store {store_id}")
         return rows, as_of
+
+    @app.get("/stores")
+    def list_stores() -> Stores:
+        stores, as_of = current()
+        if not stores:
+            raise HTTPException(503, "no orders yet: run the batch job")
+        return Stores(as_of=as_of, store_ids=sorted(int(s) for s in stores))
 
     @app.get("/reorder")
     def reorder(
@@ -170,5 +184,7 @@ def create_app(orders_path: Path = ORDERS) -> FastAPI:
             arrival_hour=day.arrival_hour.iloc[0], lines=lines,
         )
 
+    if web_dir.is_dir():  # after the routes, so the API always wins over a file of the same name
+        app.mount("/", StaticFiles(directory=web_dir, html=True), name="web")
     return app
 

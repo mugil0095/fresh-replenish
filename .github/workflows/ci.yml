@@ -14,6 +14,23 @@ jobs:
       - run: uv run ruff check .
       - run: uv run pytest
 
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
   compose:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -28,6 +45,9 @@ jobs:
       - run: >-
           curl -fsS -X POST http://localhost:8000/topup -H "content-type: application/json"
           -d '{"store_id": 1, "date": "2024-06-26", "shelf": {"10": 2}}'
+      # The store console, built into the image and served by the API.
+      - run: curl -fsS http://localhost:8000/ | grep -q 'id="root"'
+      - run: curl -fsS http://localhost:8000/stores
       # MLflow has no health check for Compose to wait on: a refused or reset connection means not up yet.
       - run: curl --retry 30 --retry-all-errors --retry-delay 2 -fsS http://localhost:5000/health
       # /health doesn't touch the store, so ask it for an experiment too.

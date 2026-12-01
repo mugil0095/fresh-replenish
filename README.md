@@ -48,6 +48,7 @@ flowchart TB
     calibrate --> orders["Order by cost,<br/>set midday top-up targets"]
     orders --> batch[("Nightly batch<br/>orders.parquet")]
     batch --> api["API<br/>/reorder, /topup"]
+    api --> console["Store console<br/>React"]
     batch --> dashboard["Dashboard"]
     batch --> agent["Agent<br/>5 tools, planner hand-off"]
     batch --> monitoring["Drift monitoring"]
@@ -72,6 +73,7 @@ uv run python -m fresh_replenish.decisions.newsvendor   # writes reports/orders.
 uv run python -m fresh_replenish.decisions.weekly       # writes reports/weekly.md: the headline week by week
 uv run python -m fresh_replenish.decisions.topup        # writes reports/topup.md (~3.5 min)
 uv run python -m fresh_replenish.serving.batch          # nightly orders for all 50,000 series (~13 min)
+cd frontend && npm ci && npm run build && cd ..        # the store console: build it before starting the API, which serves it at :8000
 uv run uvicorn --factory fresh_replenish.serving.api:create_app  # GET /reorder?store_id=0, POST /topup
 uv run python -m fresh_replenish.serving.latency        # writes reports/service.md
 uv run python -m fresh_replenish.monitoring.drift       # writes reports/monitoring.md
@@ -161,6 +163,15 @@ Costs are per unit of demand. Multiples are chosen on past weeks for each shelf 
 - **Ordering by cost keeps a small edge:** 6.5%, 11% and 8.5% over the tuned multiple, with 95% intervals above 0.
 - **The second delivery pays mainly for stock that lasts a day:** its worth falls by three-quarters at 2 days and by over 90% at 3 days.
 - **Why everything is re-tuned:** stock that keeps makes overstock cheap, so the newsvendor level stops being the best one. A first pass that left some policies untuned showed far bigger gaps; see [negative results](docs/negative_results.md).
+
+## Store console
+
+A React app (Vite, TypeScript) for a store manager, served by the API at `/`.
+
+- **Orders:** pick a store and a cost ratio, then a day. Each line shows its order inside the forecast's likely range, with the morning share to send.
+- **Midday top-up:** enter the shelf counts, and any units already on order, to get each line's top-up from `/topup`. It says when to count and when the delivery lands, and that nothing has been ordered.
+- **Built into the image:** a Node stage in the Dockerfile builds it, so the final image needs no Node. In development, `npm run dev` proxies the API on :8000.
+- **Checked:** Vitest and Testing Library cover the page and the request it sends. CI runs them, builds the app, and loads it from the Compose stack.
 
 ## Service
 
