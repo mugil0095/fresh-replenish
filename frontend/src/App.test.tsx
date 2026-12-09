@@ -42,6 +42,20 @@ test("shows the first store's orders for its first day", async () => {
   expect(within(table).getAllByRole("row")).toHaveLength(3); // header + 2 products on 2024-06-26
   expect(screen.getByText("13.00")).toBeTruthy(); // 9 + 4 units to order
   expect(screen.getByText("80%")).toBeTruthy(); // morning share
+  expect(screen.getByText("7.20")).toBeTruthy(); // 80% of 9 goes in the morning
+});
+
+test("the shown day's orders download as CSV", async () => {
+  mockApi();
+  render(<App />);
+  const link = await screen.findByRole("link", { name: /Download/ });
+  expect(link.getAttribute("download")).toBe("orders-store-1-2024-06-26.csv");
+  const href = link.getAttribute("href")!;
+  expect(decodeURIComponent(href.slice(href.indexOf(",") + 1))).toBe(
+    "product_id,date,order,morning,low,median,high\n" +
+      "10,2024-06-26,9.00,7.20,1.00,5.00,9.00\n" +
+      "11,2024-06-26,4.00,3.20,1.00,2.00,4.00",
+  );
 });
 
 test("a different cost ratio asks the API again", async () => {
