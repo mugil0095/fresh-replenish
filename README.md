@@ -168,7 +168,7 @@ Costs are per unit of demand. Multiples are chosen on past weeks for each shelf 
 
 A React app (Vite, TypeScript) for a store manager, served by the API at `/`.
 
-- **Orders:** pick a store and a cost ratio, then a day. Each line shows its order inside the forecast's likely range, with the morning share to send.
+- **Orders:** pick a store and a cost ratio, then a day. Each line shows its order, the units to send in the morning, and where the order sits in the forecast's likely range. The day's orders download as CSV.
 - **Midday top-up:** enter the shelf counts, and any units already on order, to get each line's top-up from `/topup`. It says when to count and when the delivery lands, and that nothing has been ordered.
 - **Built into the image:** a Node stage in the Dockerfile builds it, so the final image needs no Node. In development, `npm run dev` proxies the API on :8000.
 - **Checked:** Vitest and Testing Library cover the page and the request it sends. CI runs them, builds the app, and loads it from the Compose stack.

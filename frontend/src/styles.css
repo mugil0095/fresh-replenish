@@ -45,7 +45,8 @@ select, input, button { font: inherit; color: var(--ink); }
 select, input { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 input { width: 100%; max-width: 140px; }
 .days { display: flex; flex-wrap: wrap; gap: 6px; }
-button { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
+button, .button { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
+.button { justify-self: start; color: var(--ink); text-decoration: none; }
 button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
 button[type="submit"] { justify-self: start; background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; margin-top: 8px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

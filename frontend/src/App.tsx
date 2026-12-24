@@ -13,6 +13,18 @@ import {
 const RATIOS = [0.5, 1, 2, 4, 9];
 const units = (x: number) => x.toFixed(2);
 
+/** The day's orders as the table shows them, ready to send on. */
+function ordersCsv(lines: Line[], share: number | null) {
+  const morning = share === null ? [] : ["morning"];
+  const rows = lines.map((l) => [
+    l.product_id, l.date, units(l.order), ...(share === null ? [] : [units(l.order * share)]),
+    units(l.low), units(l.median), units(l.high),
+  ]);
+  return [["product_id", "date", "order", ...morning, "low", "median", "high"], ...rows]
+    .map((row) => row.join(","))
+    .join("\n");
+}
+
 function RangeBar({ line, scale }: { line: Line; scale: number }) {
   const at = (x: number) => `${(100 * x) / scale}%`;
   return (
@@ -24,7 +36,7 @@ function RangeBar({ line, scale }: { line: Line; scale: number }) {
   );
 }
 
-function OrdersTable({ lines }: { lines: Line[] }) {
+function OrdersTable({ lines, share }: { lines: Line[]; share: number | null }) {
   const scale = Math.max(...lines.map((l) => Math.max(l.high, l.order)), 1e-9);
   return (
     <div className="table-wrap">
@@ -34,6 +46,7 @@ function OrdersTable({ lines }: { lines: Line[] }) {
           <tr>
             <th scope="col">Product</th>
             <th scope="col" className="num">Order</th>
+            {share !== null && <th scope="col" className="num">Morning</th>}
             <th scope="col" className="num">Likely range</th>
             <th scope="col" className="num">Median</th>
             <th scope="col" className="wide">Range and order</th>
@@ -44,6 +57,7 @@ function OrdersTable({ lines }: { lines: Line[] }) {
             <tr key={`${line.product_id}-${line.date}`}>
               <td>{line.product_id}</td>
               <td className="num strong">{units(line.order)}</td>
+              {share !== null && <td className="num">{units(line.order * share)}</td>}
               <td className="num">
                 {units(line.low)} – {units(line.high)}
               </td>
@@ -284,8 +298,16 @@ export default function App() {
             <p className="muted">
               Each order sits in the forecast's likely range (10th to 90th percentile). The bar shows
               that range, the median (thin line) and the order (dot).
+              {orders.morning_share !== null && " Morning is the part to send first; the 13:00 shelf count decides the rest."}
             </p>
-            <OrdersTable lines={lines} />
+            <OrdersTable lines={lines} share={orders.morning_share} />
+            <a
+              className="button"
+              download={`orders-store-${orders.store_id}-${shown}.csv`}
+              href={`data:text/csv;charset=utf-8,${encodeURIComponent(ordersCsv(lines, orders.morning_share))}`}
+            >
+              Download these orders (CSV)
+            </a>
           </section>
 
           {shown && ( // keyed: a new store or day starts a fresh count, and a late answer can't land in it

@@ -560,6 +560,13 @@ A full re-check (tests on a clean copy, re-runs of Phases 1, 2 and 5, the API, t
 - **Checked by hand:** on the real orders the page lists 898 stores and 74 lines for store 0. A count of 0.5 for product 4 returned a target of 1.27 and a top-up of 0.77.
 - **Left out:** sign-in (the API has none), the agent (its LLM key has no credits), and product names (the data has only ids).
 
+## 2026-12-09: Morning units and a CSV in the store console
+
+- **Why:** the console showed the morning share as one number, so a manager had to work out each line's morning delivery by hand, and had no way to send the list on.
+- **What:** each line shows its morning units (the order times the morning share), and a link downloads the shown day's orders as CSV, in the units the table shows. The 13:00 count still decides the rest.
+- **How:** a `data:` link built from the same lines, so there's no new endpoint and nothing to clean up.
+- **Checked:** a Vitest test pins the column and the CSV text. On the real orders, store 0's first line reads 2.07 ordered and 1.66 in the morning.
+
 ## Known issues
 
 - **Hugging Face downloads on this laptop:** the antivirus intercepts HTTPS, so Hugging Face requests fail certificate checks. The forecasting run therefore used `HF_HUB_OFFLINE=1`, with the pinned weights already in the local cache.
