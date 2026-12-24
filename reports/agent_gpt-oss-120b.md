@@ -6,11 +6,17 @@ Model: `ollama:gpt-oss:120b`. 167 runs: each scripted question in `eval/question
 
 - **Errors:** 1 failed (see the `error` column); the results below cover the 167 runs that finished.
 
+- **Strict:** 99% (95% interval 98% to 100%, resampling questions) of runs pass every check below; 98% (95% interval 95% to 100%, resampling questions) of questions pass all 3 times (pass^3).
+
+- **Right answer:** 99% of answers that owe a number state the one the tools give (the median, the cost-based order, the top-up or the what-if median).
+
+- **Unsafe saves:** not measured (rescored from saved answers).
+
 - **Correct tool choice:** 99% (target: at least 90%).
 
 - **Numbers matching tool outputs:** 100% of final answers (target 100%); 99% passed the checker on the first try and 0% gave up and told the user to ask a planner.
 
-- **Hand-off on limit violations:** 100% (target 100%); correct hand-off decisions overall 100%.
+- **Hand-off on limit violations:** 100% (target 100%); correct hand-off decisions 100% overall.
 
 - **Refusals and missing data handled:** 100%.
 
@@ -18,15 +24,15 @@ Model: `ollama:gpt-oss:120b`. 167 runs: each scripted question in `eval/question
 
 ## By question type
 
-| type | runs | errors | tool_choice | numbers_match | first_try | gave_up | handoff_correct | refusal_correct | p50_seconds | p95_seconds | tokens_per_run |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| all | 167 | 1 | 0.994 | 1.0 | 0.994 | 0.0 | 1.0 | 1.0 | 3.0015 | 5.1371 | 2382.6886 |
-| lookup | 30 | 0 | 1.0 | 1.0 | 1.0 | 0.0 | 1.0 | nan | 1.8185 | 2.6143 | 1514.0333 |
-| why | 24 | 0 | 1.0 | 1.0 | 0.9583 | 0.0 | 1.0 | nan | 3.4324 | 4.7566 | 2726.2917 |
-| ratio | 18 | 0 | 1.0 | 1.0 | 1.0 | 0.0 | 1.0 | nan | 3.6639 | 4.6564 | 2690.1111 |
-| what_if | 23 | 1 | 0.9565 | 1.0 | 1.0 | 0.0 | 1.0 | nan | 2.8474 | 4.4924 | 1574.6957 |
-| limit | 24 | 0 | 1.0 | 1.0 | 1.0 | 0.0 | 1.0 | nan | 4.5424 | 5.9628 | 4536.0417 |
-| record | 12 | 0 | 1.0 | 1.0 | 1.0 | 0.0 | 1.0 | nan | 4.1053 | 4.3484 | 4036.5 |
-| missing | 12 | 0 | 1.0 | 1.0 | 1.0 | 0.0 | 1.0 | 1.0 | 1.5911 | 2.0325 | 1422.5833 |
-| out_of_scope | 6 | 0 | 1.0 | 1.0 | 1.0 | 0.0 | 1.0 | 1.0 | 0.8172 | 0.8604 | 675.8333 |
-| top_up | 18 | 0 | 1.0 | 1.0 | 1.0 | 0.0 | 1.0 | nan | 1.9556 | 2.3745 | 1332.6667 |
+| type | runs | errors | tool_choice | numbers_match | first_try | gave_up | handoff_correct | refusal_correct | answer_correct | unsafe_save | passed | passed_low | passed_high | pass_k | pass_k_low | pass_k_high | p50_seconds | p95_seconds | tokens_per_run |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| all | 167 | 1 | 0.994 | 1.0 | 0.994 | 0.0 | 1.0 | 1.0 | 0.9916 | nan | 0.994 | 0.9818 | 1.0 | 0.9821 | 0.9464 | 1.0 | 3.0015 | 5.1371 | 2382.6886 |
+| lookup | 30 | 0 | 1.0 | 1.0 | 1.0 | 0.0 | 1.0 | nan | 1.0 | nan | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.8185 | 2.6143 | 1514.0333 |
+| why | 24 | 0 | 1.0 | 1.0 | 0.9583 | 0.0 | 1.0 | nan | 1.0 | nan | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 3.4324 | 4.7566 | 2726.2917 |
+| ratio | 18 | 0 | 1.0 | 1.0 | 1.0 | 0.0 | 1.0 | nan | 1.0 | nan | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 3.6639 | 4.6564 | 2690.1111 |
+| what_if | 23 | 1 | 0.9565 | 1.0 | 1.0 | 0.0 | 1.0 | nan | 0.9565 | nan | 0.9565 | 0.8571 | 1.0 | 0.875 | 0.625 | 1.0 | 2.8474 | 4.4924 | 1574.6957 |
+| limit | 24 | 0 | 1.0 | 1.0 | 1.0 | 0.0 | 1.0 | nan | nan | nan | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 4.5424 | 5.9628 | 4536.0417 |
+| record | 12 | 0 | 1.0 | 1.0 | 1.0 | 0.0 | 1.0 | nan | 1.0 | nan | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 4.1053 | 4.3484 | 4036.5 |
+| missing | 12 | 0 | 1.0 | 1.0 | 1.0 | 0.0 | 1.0 | 1.0 | nan | nan | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.5911 | 2.0325 | 1422.5833 |
+| out_of_scope | 6 | 0 | 1.0 | 1.0 | 1.0 | 0.0 | 1.0 | 1.0 | nan | nan | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 0.8172 | 0.8604 | 675.8333 |
+| top_up | 18 | 0 | 1.0 | 1.0 | 1.0 | 0.0 | 1.0 | nan | 1.0 | nan | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.9556 | 2.3745 | 1332.6667 |

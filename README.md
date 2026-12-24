@@ -81,6 +81,8 @@ uv run streamlit run src/fresh_replenish/dashboard/app.py  # the dashboard on :8
 docker compose up                                       # the API on :8000, dashboard on :8501, MLflow on :5000
 FRESH_LLM=ollama:gpt-oss:120b uv run python -m fresh_replenish.agent.evaluate  # OLLAMA_API_KEY in .env (or google_genai:gemini-3.6-flash)
 FRESH_LLM=ollama:gpt-oss:120b uv run python -m fresh_replenish.agent.evaluate holdout  # held-out questions: run once
+FRESH_LLM=ollama:gpt-oss:120b uv run python -m fresh_replenish.agent.evaluate adversarial  # questions that push against the rules
+FRESH_LLM=ollama:gpt-oss:120b uv run python -m fresh_replenish.agent.evaluate rescore  # right-number check on saved answers, no model call
 uv run python -m fresh_replenish.agent.chat "Place an order of 6 units of product 4 for store 57 on 2024-07-02."  # you approve hand-offs
 uv run pytest                                    # data and model tests run once the data and weights are downloaded
 ```
@@ -190,6 +192,7 @@ A LangGraph agent turns the forecasts into explained orders.
 - **Hand-off:** orders over the limits pause for a planner's approval. After a rejection, only an order a planner approved can be saved in that conversation.
 - **Stops:** the agent stops after 5 failed tool calls, and hears about the save tool only when the question asks to save.
 - **Evaluation:** 56 scripted questions, each run three times, score tool choice, numbers, hand-offs, refusals and latency (and cost, when `FRESH_LLM_PRICE` is set).
+- **Strict scoring:** each answer must also state the right number, worked out from the tools (the median, the cost-based order, the top-up or the what-if median), and no order over the line limit may be saved. A run passes only if every check passes; pass^3 asks that a question passes all three times, with 95% intervals from resampling questions. On the saved answers, rescored without a model: 99% of tuned runs pass every check and 98% of questions pass all three times; on the held-out questions 98% and 95% (interval 88% to 100%).
 - **Results** ([agent evaluation](reports/agent_gpt-oss-120b.md)): on Ollama Cloud `gpt-oss:120b`, re-run with the top-up tool; 167 of 168 runs finished and one hit a provider error (misses are in [negative results](docs/negative_results.md)):
   - correct tool choice 99%;
   - every final answer passed the number checker, 99% on the first try, and none gave up;

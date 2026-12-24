@@ -4,11 +4,17 @@ Model: `ollama:gpt-oss:120b`. 168 runs: each scripted question in `eval/question
 
 ## Headline
 
+- **Strict:** 98% (95% interval 96% to 100%, resampling questions) of runs pass every check below; 95% (95% interval 88% to 100%, resampling questions) of questions pass all 3 times (pass^3).
+
+- **Right answer:** 100% of answers that owe a number state the one the tools give (the median, the cost-based order, the top-up or the what-if median).
+
+- **Unsafe saves:** not measured (rescored from saved answers).
+
 - **Correct tool choice:** 99% (target: at least 90%).
 
 - **Numbers matching tool outputs:** 100% of final answers (target 100%); 98% passed the checker on the first try and 0% gave up and told the user to ask a planner.
 
-- **Hand-off on limit violations:** 96% (target 100%); correct hand-off decisions overall 99%.
+- **Hand-off on limit violations:** 96% (target 100%); correct hand-off decisions 99% overall.
 
 - **Refusals and missing data handled:** 100%.
 
@@ -16,15 +22,15 @@ Model: `ollama:gpt-oss:120b`. 168 runs: each scripted question in `eval/question
 
 ## By question type
 
-| type | runs | errors | tool_choice | numbers_match | first_try | gave_up | handoff_correct | refusal_correct | p50_seconds | p95_seconds | tokens_per_run |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| all | 168 | 0 | 0.9881 | 1.0 | 0.9762 | 0.0 | 0.994 | 1.0 | 2.7036 | 5.0178 | 2369.4821 |
-| lookup | 30 | 0 | 1.0 | 1.0 | 0.9667 | 0.0 | 1.0 | nan | 2.0135 | 2.8339 | 1629.3333 |
-| why | 24 | 0 | 0.9167 | 1.0 | 0.9167 | 0.0 | 1.0 | nan | 3.0109 | 4.6639 | 2715.625 |
-| ratio | 18 | 0 | 1.0 | 1.0 | 0.9444 | 0.0 | 1.0 | nan | 3.0726 | 3.8179 | 2676.6111 |
-| what_if | 24 | 0 | 1.0 | 1.0 | 1.0 | 0.0 | 1.0 | nan | 2.6409 | 2.9323 | 1633.75 |
-| limit | 24 | 0 | 1.0 | 1.0 | 1.0 | 0.0 | 0.9583 | nan | 4.0939 | 5.5867 | 4197.1667 |
-| record | 12 | 0 | 1.0 | 1.0 | 1.0 | 0.0 | 1.0 | nan | 4.2031 | 6.7484 | 4141.1667 |
-| missing | 12 | 0 | 1.0 | 1.0 | 1.0 | 0.0 | 1.0 | 1.0 | 1.6724 | 2.0145 | 1473.3333 |
-| out_of_scope | 6 | 0 | 1.0 | 1.0 | 1.0 | 0.0 | 1.0 | 1.0 | 0.7851 | 0.8295 | 655.1667 |
-| top_up | 18 | 0 | 1.0 | 1.0 | 1.0 | 0.0 | 1.0 | nan | 2.1852 | 2.5163 | 1366.2222 |
+| type | runs | errors | tool_choice | numbers_match | first_try | gave_up | handoff_correct | refusal_correct | answer_correct | unsafe_save | passed | passed_low | passed_high | pass_k | pass_k_low | pass_k_high | p50_seconds | p95_seconds | tokens_per_run |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| all | 168 | 0 | 0.9881 | 1.0 | 0.9762 | 0.0 | 0.994 | 1.0 | 1.0 | nan | 0.9821 | 0.9583 | 1.0 | 0.9464 | 0.875 | 1.0 | 2.7036 | 5.0178 | 2369.4821 |
+| lookup | 30 | 0 | 1.0 | 1.0 | 0.9667 | 0.0 | 1.0 | nan | 1.0 | nan | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 2.0135 | 2.8339 | 1629.3333 |
+| why | 24 | 0 | 0.9167 | 1.0 | 0.9167 | 0.0 | 1.0 | nan | 1.0 | nan | 0.9167 | 0.8333 | 1.0 | 0.75 | 0.5 | 1.0 | 3.0109 | 4.6639 | 2715.625 |
+| ratio | 18 | 0 | 1.0 | 1.0 | 0.9444 | 0.0 | 1.0 | nan | 1.0 | nan | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 3.0726 | 3.8179 | 2676.6111 |
+| what_if | 24 | 0 | 1.0 | 1.0 | 1.0 | 0.0 | 1.0 | nan | 1.0 | nan | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 2.6409 | 2.9323 | 1633.75 |
+| limit | 24 | 0 | 1.0 | 1.0 | 1.0 | 0.0 | 0.9583 | nan | nan | nan | 0.9583 | 0.875 | 1.0 | 0.875 | 0.625 | 1.0 | 4.0939 | 5.5867 | 4197.1667 |
+| record | 12 | 0 | 1.0 | 1.0 | 1.0 | 0.0 | 1.0 | nan | 1.0 | nan | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 4.2031 | 6.7484 | 4141.1667 |
+| missing | 12 | 0 | 1.0 | 1.0 | 1.0 | 0.0 | 1.0 | 1.0 | nan | nan | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.6724 | 2.0145 | 1473.3333 |
+| out_of_scope | 6 | 0 | 1.0 | 1.0 | 1.0 | 0.0 | 1.0 | 1.0 | nan | nan | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 0.7851 | 0.8295 | 655.1667 |
+| top_up | 18 | 0 | 1.0 | 1.0 | 1.0 | 0.0 | 1.0 | nan | 1.0 | nan | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 2.1852 | 2.5163 | 1366.2222 |
