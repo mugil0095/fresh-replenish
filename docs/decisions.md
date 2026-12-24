@@ -534,6 +534,9 @@ A full re-check (tests on a clean copy, re-runs of Phases 1, 2 and 5, the API, t
 - **Held back:** pandas stays on 2.3 (toto-2's gluonts caps it below 3), transformers on 4.57 (pypots and chronos-forecasting), and torch on 2.14 (the project's own pin, with the CUDA 12.6 wheels).
 - **MLflow migrates its store:** the 3.18 client upgrades the SQLite schema the first time it logs a run, checked on a copy of `mlruns/mlflow.db`. A 3.17 server can't read the upgraded store, so the Compose file now runs `ghcr.io/mlflow/mlflow:v3.18.0` (tag checked on GHCR). The local store is migrated by the next batch run.
 - **Results not re-run:** the reports come from outputs saved with the old versions. pyfixest 0.70 and pypots 2.0 could move the Phase 2 and Phase 3 numbers slightly if those phases were run again.
+- **Second pass (24 Dec):** about 100 more packages moved, including LangGraph 1.3.6, LangChain 1.7.1, MLflow 3.19, Streamlit 1.69, FastAPI 0.168, uvicorn 0.58, scikit-learn 1.10 and pypots 2.1; the frontend's packages moved within their ranges (Vite 8.4.6, TypeScript 7.1). All 333 Python tests and the 7 frontend tests pass, and the frontend builds. This replaces the 20 Nov pass on the `upgrade-majors` branch, which was never merged.
+- **MLflow 3.19 migrates the store again** (schema `dc11669786a5` to `a8f7c2d654e9`, checked on a copy), so Compose now runs `ghcr.io/mlflow/mlflow:v3.19.0` (tag checked on GHCR).
+- **Still blocked upstream:** chronos-forecasting 3 needs transformers 5, which pypots caps at 4.57; pyarrow 27 is capped by MLflow; pandas 3 by gluonts; huggingface-hub 2 by transformers 4.
 
 ## 2026-11-12: The agent's top-ups match the API
 
