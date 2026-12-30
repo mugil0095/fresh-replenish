@@ -141,6 +141,40 @@ def test_a_run_where_nothing_finishes_keeps_the_last_results(tmp_path, orders, c
     assert "402: add usage credits" in capsys.readouterr().err
 
 
+def test_a_resumed_run_asks_only_the_runs_left(tmp_path, orders, toolbox, capsys, monkeypatch):
+    processed, decisions = tmp_path / "data" / "processed", tmp_path / "data" / "decisions"
+    processed.mkdir(parents=True)
+    decisions.mkdir()
+    orders.to_parquet(processed / "orders.parquet")
+    records = decisions / "eval_records.jsonl"
+    saved = orders.iloc[0]  # an order the first part saved
+    line = json.dumps({"store_id": int(saved.store_id), "product_id": int(saved.product_id),
+                       "date": saved["dt"], "order": 5.0}) + "\n"
+    records.write_text(line, encoding="utf-8")
+    questions = [q for q in evaluate.make_questions(orders) if q["type"] == "out_of_scope"][:2]
+    path = tmp_path / "questions.jsonl"
+    evaluate.write_questions(questions, path)
+    monkeypatch.setattr(evaluate, "QUESTIONS", path)
+    # The first part: one question ran twice, then the daily quota ran out.
+    first, _ = evaluate.evaluate(_factory(toolbox), questions, repeats=3)
+    quota = {"id": questions[0]["id"], "type": "out_of_scope", "error": "429 RESOURCE_EXHAUSTED"}
+    (tmp_path / "tables").mkdir()
+    table = tmp_path / "tables" / "agent_runs_gpt-oss-120b.csv"
+    pd.concat([first.drop(index=2), pd.DataFrame([quota])]).to_csv(table, index=False)
+    monkeypatch.setenv("FRESH_LLM", "ollama:gpt-oss:120b")
+    monkeypatch.setattr(evaluate, "local_paths", lambda raw_dir: ("train", "eval"))
+    monkeypatch.setattr(evaluate, "connect", lambda *paths: None)
+    monkeypatch.setattr(evaluate, "chronos_scenario", lambda *args: None)
+    refusal = AIMessage("Sorry, I can only help with fresh-food orders.")
+    monkeypatch.setattr(evaluate, "chat_model", lambda name: Scripted(responses=[refusal]))
+    assert evaluate.main(tmp_path, processed, tmp_path, resume=True) == 0
+    runs = pd.read_csv(table)
+    assert runs.error.isna().all() and runs.id.value_counts().tolist() == [3, 3]  # one more run
+    assert records.read_text(encoding="utf-8") == line
+    assert evaluate.main(tmp_path, processed, tmp_path, resume=True) == 0
+    assert "is done" in capsys.readouterr().out
+
+
 def test_provider_errors_are_recorded_and_stop_the_run(orders):
     def broken(question):
         raise RuntimeError("429 RESOURCE_EXHAUSTED")
