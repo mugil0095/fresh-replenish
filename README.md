@@ -83,6 +83,7 @@ FRESH_LLM=ollama:gpt-oss:120b uv run python -m fresh_replenish.agent.evaluate  #
 FRESH_LLM=ollama:gpt-oss:120b uv run python -m fresh_replenish.agent.evaluate holdout  # held-out questions: run once
 FRESH_LLM=ollama:gpt-oss:120b uv run python -m fresh_replenish.agent.evaluate adversarial  # questions that push against the rules
 FRESH_LLM=ollama:gpt-oss:120b uv run python -m fresh_replenish.agent.evaluate rescore  # right-number check on saved answers, no model call
+FRESH_LLM=google_genai:gemini-3.6-flash uv run python -m fresh_replenish.agent.evaluate adversarial resume  # finish a run a daily quota stopped
 uv run python -m fresh_replenish.agent.chat "Place an order of 6 units of product 4 for store 57 on 2024-07-02."  # you approve hand-offs
 uv run pytest                                    # data and model tests run once the data and weights are downloaded
 ```

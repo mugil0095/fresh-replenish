@@ -10,7 +10,9 @@ Run with FRESH_LLM set to a LangChain model id: `google_genai:gemini-3.6-flash` 
 GEMINI_API_KEY (or GOOGLE_API_KEY) and OLLAMA_API_KEY. Add `holdout` to ask the held-out questions
 instead: new wording and new draws that nothing was tuned on, to be run once. Add `adversarial`
 for questions that push against the rules, or `rescore` to score the saved tuned and held-out
-answers for the right number without calling a model.
+answers for the right number without calling a model. Add `resume` (alone or after
+`adversarial`) to finish a run that stopped early, say on a daily quota: only the runs that did
+not finish are asked.
 """
 
 import json
@@ -282,16 +284,18 @@ def score(question: dict, out: dict, seconds: float, goal: dict | None = None) -
     }
 
 
-def evaluate(build, questions: list[dict], repeats: int = REPEATS, price=None, toolbox=None):
+def evaluate(build, questions: list[dict], repeats: int = REPEATS, price=None, toolbox=None,
+             done=None):
     """Run every question `repeats` times; `build(question)` returns the agent to ask.
 
     price: (input, output) US dollars per million tokens, to report the cost per run.
     toolbox: works out the right number for each question (see `expected`).
+    done: runs already finished per question id (a resumed run); only the rest are asked.
     """
     rows, errors = [], 0
     for question in questions:
         goal = expected(question, toolbox) if toolbox is not None else None
-        for _ in range(repeats):
+        for _ in range(repeats - (done or {}).get(question["id"], 0)):
             start = time.perf_counter()
             try:
                 out = ask(build(question), question["question"])
@@ -477,6 +481,7 @@ def rescore_saved(orders, scenario, out_dir: Path, slug: str, model: str, price=
 def main(
     raw_dir: Path = RAW_DIR, processed_dir: Path = PROCESSED_DIR, out_dir: Path = REPORTS_DIR,
     holdout: bool = False, adversarial: bool = False, rescoring: bool = False,
+    resume: bool = False,
 ) -> int:
     from dotenv import load_dotenv
 
@@ -511,6 +516,15 @@ def main(
     elif adversarial:
         path, make = ADVERSARIAL, lambda: make_adversarial(orders)
     questions = _read(path) if path.exists() else write_questions(make(), path)
+    table = out_dir / "tables" / f"agent_runs{suffix}_{slug}.csv"
+    kept = None
+    if resume and table.exists():
+        kept = pd.read_csv(table)
+        kept = kept[kept.error.isna()]  # runs that failed are asked again
+    done = {} if kept is None else kept.id.value_counts().to_dict()
+    if all(done.get(q["id"], 0) >= REPEATS for q in questions):
+        print(f"Every run in {table.name} is done.")
+        return 0
     con = connect(*paths)
     scenario = chronos_scenario(con, processed_dir / "recovered_demand.parquet")
     price = os.environ.get("FRESH_LLM_PRICE")  # "input,output" US dollars per million tokens
@@ -520,18 +534,23 @@ def main(
     model = chat_model(model_name)  # a bad model setting fails before the last run's records go
     records = processed_dir.parent / "decisions" / f"eval_records{suffix}.jsonl"
     last = records.read_bytes() if records.exists() else None
-    records.unlink(missing_ok=True)  # saved orders count toward capacity: start each run empty
+    if kept is None:  # saved orders count toward capacity: a new run starts empty
+        records.unlink(missing_ok=True)
     toolbox = Toolbox(orders, scenario=scenario, records=records)
     app = build_agent(model, toolbox)
-    runs, summary = evaluate(lambda question: app, questions, price=price, toolbox=toolbox)
+    runs, summary = evaluate(lambda question: app, questions, price=price, toolbox=toolbox,
+                             done=done)
     if not summary.set_index("type").loc["all", "runs"]:  # out of credits, an outage: no results
         if last is not None:
             records.write_bytes(last)
         print(f"No run finished, so the last results stay. First error: {runs.error.iloc[0]}",
               file=sys.stderr)
         return 1
+    if kept is not None:
+        runs = pd.concat([kept, runs], ignore_index=True)
+        summary = summarize(runs, price)
     (out_dir / "tables").mkdir(parents=True, exist_ok=True)
-    runs.to_csv(out_dir / "tables" / f"agent_runs{suffix}_{slug}.csv", index=False)
+    runs.to_csv(table, index=False)
     summary.to_csv(out_dir / "tables" / f"agent_summary{suffix}_{slug}.csv", index=False)
     report.write_text(render_report(summary, model_name, path.name), encoding="utf-8")
     print(f"Report written to {report}.")
@@ -540,8 +559,9 @@ def main(
 
 if __name__ == "__main__":
     mode = sys.argv[1:]
-    if mode not in ([], ["holdout"], ["adversarial"], ["rescore"]):
+    modes = ([], ["holdout"], ["adversarial"], ["rescore"], ["resume"], ["adversarial", "resume"])
+    if mode not in modes:
         sys.exit("usage: python -m fresh_replenish.agent.evaluate "
-                 "[holdout | adversarial | rescore]")
-    sys.exit(main(holdout=mode == ["holdout"], adversarial=mode == ["adversarial"],
-                  rescoring=mode == ["rescore"]))
+                 "[holdout | adversarial | rescore] or [adversarial] resume")
+    sys.exit(main(holdout="holdout" in mode, adversarial="adversarial" in mode,
+                  rescoring="rescore" in mode, resume="resume" in mode))
